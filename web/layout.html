@@ -1,15 +1,15 @@
 {{define "top"}}<!doctype html>
-<html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="{{lang}}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="refresh" content="{{.Refresh}}"><title>{{.Title}}</title><link rel="stylesheet" href="/style.css?v={{.Board.CSSVersion}}"></head>
 <body><div class="top"><div class="bar">
 <a class="brand" href="/"><span class="logo">{{icon "done" 18}}</span>{{.Board.Title}}</a>
 <div class="envs">{{$h := .Board.Health}}{{if $h.Bad}}{{range $h.Bad}}<a class="env" href="/?p={{.Pipeline}}" title="{{.Detail}}"><span class="dot bad"></span>{{.Pipeline}} · {{.Env}}</a>{{end}}
-{{else}}<span class="env"><span class="dot"></span>环境 {{$h.OK}}/{{$h.Total}} 健康</span>{{end}}
-{{with $h.Unknown}}<span class="env" title="{{range .}}{{.Pipeline}} · {{.Env}} {{end}}"><span class="dot unk"></span>{{len .}} 个无法观测</span>{{end}}
+{{else}}<span class="env"><span class="dot"></span>{{printf (t "环境 %d/%d 健康") $h.OK $h.Total}}</span>{{end}}
+{{with $h.Unknown}}<span class="env" title="{{range .}}{{.Pipeline}} · {{.Env}} {{end}}"><span class="dot unk"></span>{{printf (t "%d 个无法观测") (len .)}}</span>{{end}}
 </div></div></div></div><div class="wrap">{{end}}
 
 {{define "bottom"}}</div>
-<script>function cp(b){navigator.clipboard.writeText(b.parentElement.querySelector("code").innerText);b.textContent="已复制";setTimeout(()=>b.textContent="复制",1200)}</script>
+<script>function cp(b){navigator.clipboard.writeText(b.parentElement.querySelector("code").innerText);b.textContent={{t "已复制"}};setTimeout(()=>b.textContent={{t "复制"}},1200)}</script>
 </body></html>{{end}}
 
 {{define "pill"}}<span class="pill pill-{{.}}">{{icon . 16}}{{word .}}</span>{{end}}

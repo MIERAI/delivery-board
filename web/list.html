@@ -4,22 +4,22 @@
 {{with .Board.GitHubNote}}<div class="err">GitHub API: {{.}}</div>{{end}}
 {{with .Board.DiscoverError}}<div class="err">app.yaml: {{.}}</div>{{end}}
 {{$b := .Board}}{{$f := .Filter}}
-<nav class="tabs"><a href="/" class="{{if not $f}}on{{end}}">全部</a>{{range $b.Pipelines}}<a href="/?p={{.ID}}" class="{{if eq $f .ID}}on{{end}}">{{.Title}}</a>{{end}}</nav>
+<nav class="tabs"><a href="/" class="{{if not $f}}on{{end}}">{{t "全部"}}</a>{{range $b.Pipelines}}<a href="/?p={{.ID}}" class="{{if eq $f .ID}}on{{end}}">{{.Title}}</a>{{end}}</nav>
 
 {{if not $f}}
 {{range .States}}{{if .Error}}<div class="err">{{.P.Title}}: {{.Error}}</div>{{end}}{{end}}
-<div class="card matrix"><h2>环境<span class="mut sm">每条流水线现在的版本 · 点一行看它的门槛和 Promote</span></h2>
+<div class="card matrix"><h2>{{t "环境"}}<span class="mut sm">{{t "每条流水线现在的版本 · 点一行看它的门槛和 Promote"}}</span></h2>
 <div class="mx" style="--cols:{{len .EnvNames}}">
-  <div class="mh">流水线</div>{{range .EnvNames}}<div class="mh">{{.}}</div>{{end}}
+  <div class="mh">{{t "流水线"}}</div>{{range .EnvNames}}<div class="mh">{{.}}</div>{{end}}
   {{range .States}}{{$s := .}}
   <a class="mp" href="/?p={{.P.ID}}">{{.P.Title}}</a>
   {{range $.EnvNames}}{{$e := $s.Env .}}{{$g := $s.Gate .}}
   <a class="mc" href="/?p={{$s.P.ID}}">{{if $e}}
     {{if $e.Observed}}<div><span class="dot{{if not $e.Healthy}} bad{{end}}" title="{{$e.Sync}}/{{$e.Health}}{{if $e.Error}} · {{$e.Error}}{{end}}"></span><b class="mono">{{or $e.Tag "?"}}</b></div>
-    {{else}}<div title="{{$e.Error}}"><span class="dot unk"></span><span class="mut">无法观测</span></div>{{end}}
+    {{else}}<div title="{{$e.Error}}"><span class="dot unk"></span><span class="mut">{{t "无法观测"}}</span></div>{{end}}
     {{if $g}}<div class="gs {{if $g.OpenPR}}wait{{else if $g.Ready}}ok{{else if $g.UpToDate}}same{{else}}ng{{end}}">
-      {{if $g.OpenPR}}#{{$g.OpenPR.Number}} 等合并{{if $g.OpenPRPolicy}} · 预算不符{{end}}{{else if $g.UpToDate}}已同步{{else if $g.Ready}}落后 {{$g.Behind}} · 可以 promote{{else if $g.Overridable}}落后 {{$g.Behind}} · {{$g.Need}}{{else}}等门槛: {{$g.Failing}}{{end}}</div>
-    {{with $g.Budget}}<div class="gb {{.Verdict}}" title="{{.Detail}}">预算 {{if .Remaining}}{{pct .Remaining}}{{else}}?{{end}} · {{verdictWord .Verdict}}</div>{{end}}{{end}}
+      {{if $g.OpenPR}}{{printf (t "#%d 等合并") $g.OpenPR.Number}}{{if $g.OpenPRPolicy}} · {{t "预算不符"}}{{end}}{{else if $g.UpToDate}}{{t "已同步"}}{{else if $g.Ready}}{{printf (t "落后 %d") $g.Behind}} · {{t "可以 promote"}}{{else if $g.Overridable}}{{printf (t "落后 %d") $g.Behind}} · {{$g.Need}}{{else}}{{printf (t "等门槛: %s") $g.Failing}}{{end}}</div>
+    {{with $g.Budget}}<div class="gb {{.Verdict}}" title="{{.Detail}}">{{t "预算"}} {{if .Remaining}}{{pct .Remaining}}{{else}}?{{end}} · {{verdictWord .Verdict}}</div>{{end}}{{end}}
   {{else}}<span class="mut">—</span>{{end}}</a>
   {{end}}{{end}}
 </div></div>
@@ -30,23 +30,23 @@
 <div class="card gate {{if .Ready}}ready{{else if .UpToDate}}synced{{end}}">
   <div class="gh">
     <div><div class="gt">{{$s.P.Title}} · {{.From}} → {{.Env}}</div>
-    <div class="mut">{{if eq .Candidate .Current}}{{.Env}} 已经是 {{.From}} 的版本 <b class="mono">{{.Current}}</b>
-      {{else}}{{.Env}} <b class="mono">{{or .Current "?"}}</b> → 候选 <b class="mono">{{.Candidate}}</b>{{if gt .Behind 0}} · 落后 <b>{{.Behind}}</b> 个版本{{end}}{{end}}</div></div>
+    <div class="mut">{{if eq .Candidate .Current}}{{printf (t "%s 已经是 %s 的版本") .Env .From}} <b class="mono">{{.Current}}</b>
+      {{else}}{{.Env}} <b class="mono">{{or .Current "?"}}</b> → {{t "候选"}} <b class="mono">{{.Candidate}}</b>{{if gt .Behind 0}} · {{printf (t "落后 %d 个版本") .Behind}}{{end}}{{end}}</div></div>
     <div class="act">
-    {{if .OpenPR}}<a class="btn" href="{{.OpenPR.HTMLURL}}" target="_blank">#{{.OpenPR.Number}} 等合并 ↗</a>
+    {{if .OpenPR}}<a class="btn" href="{{.OpenPR.HTMLURL}}" target="_blank">{{printf (t "#%d 等合并") .OpenPR.Number}} ↗</a>
     {{else if and (or .Ready .Overridable) $b.CanPromote}}<form method="post" action="/promote/{{$s.P.ID}}/{{.Env}}" class="pf">
-      {{if .Budget}}<select name="change" title="改动类型(错误预算政策)"><option value="feature">feature</option><option value="fix">fix / 可靠性</option><option value="exception">exception(例外)</option></select>
-      <input name="reason" placeholder="理由{{if .Overridable}}(必填){{else}}(可选){{end}}"{{if .Overridable}} required{{end}}>{{end}}
+      {{if .Budget}}<select name="change" title="{{t "改动类型(错误预算政策)"}}"><option value="feature">feature</option><option value="fix">{{t "fix / 可靠性"}}</option><option value="exception">{{t "exception(例外)"}}</option></select>
+      <input name="reason" placeholder="{{if .Overridable}}{{t "理由(必填)"}}{{else}}{{t "理由(可选)"}}{{end}}"{{if .Overridable}} required{{end}}>{{end}}
       <button class="btn primary">Promote {{.Candidate}} → {{.Env}}</button></form>
-    {{else if or .Ready .Overridable}}<a class="btn primary" href="{{.WorkflowURL}}" target="_blank">在 GitHub 上 Promote ↗</a>
-    {{else if .UpToDate}}<span class="btn off">✓ 已同步</span>
-    {{else}}<span class="btn off">还不能 promote</span>{{end}}
+    {{else if or .Ready .Overridable}}<a class="btn primary" href="{{.WorkflowURL}}" target="_blank">{{t "在 GitHub 上 Promote"}} ↗</a>
+    {{else if .UpToDate}}<span class="btn off">✓ {{t "已同步"}}</span>
+    {{else}}<span class="btn off">{{t "还不能 promote"}}</span>{{end}}
     </div>
   </div>
-  {{with .Budget}}<div class="budget"><b>错误预算 {{.Env}}(28d)</b> <span class="gb {{.Verdict}}">{{verdictWord .Verdict}}</span> <span class="mut">{{.Detail}}</span>
-    {{if ne .Verdict "pass"}}<div class="mut sm">{{if eq .Verdict "needs-reason"}}promote 时写明理由(reason){{else}}只允许 change: fix(修复 / 可靠性改进,回滚也是)或 change: exception(明确的例外,写进 postmortem),都要写理由(reason){{end}}{{if not $b.CanPromote}} · 在 GitHub 上运行 promote 时填 change / reason{{end}}</div>{{end}}
-    <div class="slos">{{range .SLOs}}<span class="slo{{if .FastBurn}} burn{{end}}" title="objective {{.Objective}}">{{.SLO}} <b>{{if .Remaining}}{{pct .Remaining}}{{else}}无数据{{end}}</b></span>{{end}}</div></div>{{end}}
-  {{if .OpenPR}}{{if .Budget}}<div class="budget mut sm">#{{.OpenPR.Number}} 声明: change: <b>{{.OpenPRChange}}</b>{{if .OpenPRReason}} · reason: {{.OpenPRReason}}{{end}}{{if .OpenPRPolicy}} · <span class="gb fix-only">不符合预算政策: {{.OpenPRPolicy}}</span>{{end}}</div>{{end}}{{end}}
+  {{with .Budget}}<div class="budget"><b>{{printf (t "错误预算 %s(28d)") .Env}}</b> <span class="gb {{.Verdict}}">{{verdictWord .Verdict}}</span> <span class="mut">{{.Detail}}</span>
+    {{if ne .Verdict "pass"}}<div class="mut sm">{{if eq .Verdict "needs-reason"}}{{t "promote 时写明理由(reason)"}}{{else}}{{t "只允许 change: fix(修复 / 可靠性改进,回滚也是)或 change: exception(明确的例外,写进 postmortem),都要写理由(reason)"}}{{end}}{{if not $b.CanPromote}} · {{t "在 GitHub 上运行 promote 时填 change / reason"}}{{end}}</div>{{end}}
+    <div class="slos">{{range .SLOs}}<span class="slo{{if .FastBurn}} burn{{end}}" title="objective {{.Objective}}">{{.SLO}} <b>{{if .Remaining}}{{pct .Remaining}}{{else}}{{t "无数据"}}{{end}}</b></span>{{end}}</div></div>{{end}}
+  {{if .OpenPR}}{{if .Budget}}<div class="budget mut sm">{{printf (t "#%d 声明") .OpenPR.Number}}: change: <b>{{.OpenPRChange}}</b>{{if .OpenPRReason}} · reason: {{.OpenPRReason}}{{end}}{{if .OpenPRPolicy}} · <span class="gb fix-only">{{printf (t "不符合预算政策: %s") .OpenPRPolicy}}</span>{{end}}</div>{{end}}{{end}}
   {{if not .UpToDate}}<div class="checks">{{range .Checks}}<span class="chk {{if .OK}}ok{{else}}ng{{end}}">{{if .OK}}✓{{else}}✕{{end}} {{.Name}}{{if .Detail}}<i>{{.Detail}}</i>{{end}}</span>{{end}}</div>{{else}}<div class="checks"></div>{{end}}
 </div>
 {{end}}
@@ -54,9 +54,9 @@
 
 {{end}}
 <div class="card list">
-  <h2>交付历史<span class="mut sm">从改动(设计书 PR / 推送)到最后一个环境 · 更新 {{range .States}}{{hms .Updated}} {{end}}</span>
+  <h2>{{t "交付历史"}}<span class="mut sm">{{t "从改动(设计书 PR / 推送)到最后一个环境"}} · {{t "更新"}} {{range .States}}{{hms .Updated}} {{end}}</span>
     {{with .Summary}}<span class="sum">{{range .}}<span class="pill pill-{{.Status}}">{{word .Status}} {{.N}}</span>{{end}}</span>{{end}}</h2>
-  <div class="row head"><span></span><span>交付</span><span>触发</span><span>开始</span><span>耗时</span><span>当前</span><span>进度</span></div>
+  <div class="row head"><span></span><span>{{t "交付"}}</span><span>{{t "触发"}}</span><span>{{t "开始"}}</span><span>{{t "耗时"}}</span><span>{{t "当前"}}</span><span>{{t "进度"}}</span></div>
   {{range .Rows}}{{$s := .S}}{{with .R}}{{$st := .Status}}
   <a class="row{{if eq $st "superseded"}} superseded{{end}}" href="/run/{{$s.P.ID}}/{{.ID}}">{{icon $st 22}}
     <span><div class="name"><span class="pl">{{$s.P.Title}}</span>{{.Name}}</div><div class="sub">{{.Title}}</div></span>
@@ -67,6 +67,6 @@
     <span class="seg">{{range .Steps}}<i class="{{.Status}}" title="{{.Stage}} · {{.Name}}: {{word .Status}}"></i>{{end}}</span>
   </a>
   {{end}}{{end}}
-  {{if not .Rows}}<div class="empty">还没有数据(启动后第一次收集需要几十秒)</div>{{end}}
+  {{if not .Rows}}<div class="empty">{{t "还没有数据(启动后第一次收集需要几十秒)"}}</div>{{end}}
 </div>
 {{template "bottom" .}}

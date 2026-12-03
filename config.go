@@ -18,6 +18,7 @@ import (
 type Config struct {
 	Title     string      `yaml:"title"`
 	Timezone  string      `yaml:"timezone"`
+	Language  string      `yaml:"language"` // the board's own words (zh, the default, or ja); names from this file are shown as written
 	Interval  Duration    `yaml:"interval"`
 	MaxRuns   int         `yaml:"maxRuns"` // per pipeline
 	Pipelines []*Pipeline `yaml:"pipelines"`
@@ -194,6 +195,10 @@ func ParseConfig(src []byte) (*Config, error) {
 func (c *Config) validate() error {
 	if c.Title == "" {
 		c.Title = "Delivery"
+	}
+	c.Language = or(c.Language, "zh")
+	if _, ok := languages[c.Language]; !ok {
+		return fmt.Errorf("language: %q is not one of %s", c.Language, strings.Join(languageNames(), ", "))
 	}
 	if c.Interval.Duration == 0 {
 		c.Interval.Duration = 30 * time.Second

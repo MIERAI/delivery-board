@@ -51,7 +51,9 @@ func (b *Board) funcs() template.FuncMap {
 	loc := b.cfg.loc
 	return template.FuncMap{
 		"icon":  icon,
-		"word":  func(st string) string { return words[st] },
+		"word":  func(st string) string { return tr(words[st]) },
+		"t":     tr,
+		"lang":  func() string { return b.cfg.Language },
 		"human": human,
 		"dur": func(a, z time.Time) string {
 			if a.IsZero() {
@@ -69,11 +71,11 @@ func (b *Board) funcs() template.FuncMap {
 			s := int(b.now().Sub(t).Seconds())
 			switch {
 			case s < 60:
-				return "刚刚"
+				return tr("刚刚")
 			case s < 3600:
-				return fmt.Sprintf("%d 分钟前", s/60)
+				return fmt.Sprintf(tr("%d 分钟前"), s/60)
 			case s < 86400:
-				return fmt.Sprintf("%d 小时前", s/3600)
+				return fmt.Sprintf(tr("%d 小时前"), s/3600)
 			}
 			return t.In(loc).Format("01-02 15:04")
 		},
@@ -104,16 +106,16 @@ func (b *Board) funcs() template.FuncMap {
 				}
 			}
 			if len(parts) == 0 {
-				return words[s.Status]
+				return tr(words[s.Status])
 			}
 			return strings.Join(parts, " · ")
 		},
 		"now": func(r *Run) string {
 			if r.Status() == Done {
-				return "已全部上线"
+				return tr("已全部上线")
 			}
 			if r.Status() == Superseded {
-				return "已包含在 " + r.SupersededBy
+				return fmt.Sprintf(tr("已包含在 %s"), r.SupersededBy)
 			}
 			c := r.Current()
 			if c == nil {
@@ -129,7 +131,7 @@ func (b *Board) funcs() template.FuncMap {
 			return pct(*f)
 		},
 		"verdictWord": func(v string) string {
-			return map[string]string{VerdictPass: "可以", VerdictReason: "需要理由", VerdictFixOnly: "只允许修复"}[v]
+			return map[string]string{VerdictPass: tr("可以"), VerdictReason: tr("需要理由"), VerdictFixOnly: tr("只允许修复")}[v]
 		},
 		"spanOf": func(r *Run) []time.Time {
 			a, z := r.Span()
@@ -302,7 +304,7 @@ func (b *Board) Handler() http.Handler {
 		if err != nil {
 			q.Set("error", err.Error())
 		} else {
-			q.Set("flash", fmt.Sprintf("已发起 promote %s → %s,PR 一会儿就会出现(合并后上线)", v, r.PathValue("env")))
+			q.Set("flash", fmt.Sprintf(tr("已发起 promote %s → %s,PR 一会儿就会出现(合并后上线)"), v, r.PathValue("env")))
 		}
 		http.Redirect(w, r, "/?"+q.Encode(), http.StatusSeeOther)
 	})
@@ -376,7 +378,7 @@ func (b *Board) tryItems(ps *PipelineState, run *Run) []tryItem {
 		}
 		it := tryItem{Method: m, Summary: a.Summary, Path: a.Path}
 		for _, c := range a.Cases {
-			exp := "(没有写预期)"
+			exp := tr("(没有写预期)")
 			if len(c.Response) > 0 && string(c.Response) != "null" {
 				exp = prettyJSON(c.Response)
 			}

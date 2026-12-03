@@ -111,6 +111,10 @@ K8S_API=http://127.0.0.1:8001 GITHUB_TOKEN=… go run . -config examples/config.
 | `PROMOTE_TOKEN` | optional, Actions read/write on the repository of the promotion workflow; without it the button links to the workflow |
 | `K8S_API` | local development only; in the cluster the service account is used (RBAC: read-only `get` on workloads and Argo CD Applications, cluster-wide so new applications need nothing) |
 
+Language: the board's own words (statuses, column headers, gate checks, notes) are Chinese by default; `language: ja`
+in the config shows them in Japanese (`i18n.go`: a catalog keyed by the Chinese text; a missing entry falls back to it).
+Names from the config (titles, stages, steps, environments) are shown as written.
+
 The board has no login: run it on a private network. Promoting only opens a PR; merging stays on GitHub.
 
 ### API budget

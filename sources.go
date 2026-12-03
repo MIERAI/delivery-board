@@ -173,7 +173,7 @@ func (s *EnvState) Healthy() bool {
 func readEnv(k Kube, e *Environment) *EnvState {
 	out := &EnvState{Name: e.Name, Stage: e.Stage, URL: e.URL, Sync: "?", Health: "?"}
 	if e.Unobserved {
-		out.Error = "无法观测(另一个集群)"
+		out.Error = tr("无法观测(另一个集群)")
 		return out
 	}
 	w := e.Workload
