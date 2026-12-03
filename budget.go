@@ -131,19 +131,19 @@ func (b *Budget) judge(reasonBelow float64) {
 	}
 	low := ""
 	if b.Remaining != nil {
-		low = fmt.Sprintf("剩余 %s(%s)", pct(*b.Remaining), b.Worst)
+		low = fmt.Sprintf(tr("剩余 %s(%s)"), pct(*b.Remaining), b.Worst)
 	}
 	switch {
 	case b.Error != "":
-		b.Level, b.Detail = BudgetUnknown, "预算未知: Prometheus "+trunc(b.Error, 120)
+		b.Level, b.Detail = BudgetUnknown, fmt.Sprintf(tr("预算未知: Prometheus %s"), trunc(b.Error, 120))
 	case len(fast) > 0:
-		b.Level, b.Detail = BudgetFastBurn, "正在快速消耗("+strings.Join(fast, ", ")+"): 先回滚"
+		b.Level, b.Detail = BudgetFastBurn, fmt.Sprintf(tr("正在快速消耗(%s): 先回滚"), strings.Join(fast, ", "))
 	case b.Remaining != nil && *b.Remaining <= 0:
-		b.Level, b.Detail = BudgetExhausted, "预算耗尽: "+low
+		b.Level, b.Detail = BudgetExhausted, fmt.Sprintf(tr("预算耗尽: %s"), low)
 	case len(b.SLOs) == 0:
-		b.Level, b.Detail = BudgetUnknown, "预算未知: "+b.App+" 在 "+b.Env+" 没有 SLO"
+		b.Level, b.Detail = BudgetUnknown, fmt.Sprintf(tr("预算未知: %s 在 %s 没有 SLO"), b.App, b.Env)
 	case len(unknown) > 0:
-		b.Level, b.Detail = BudgetUnknown, "预算未知: 没有数据 "+strings.Join(unknown, ", ")
+		b.Level, b.Detail = BudgetUnknown, fmt.Sprintf(tr("预算未知: 没有数据 %s"), strings.Join(unknown, ", "))
 	case *b.Remaining <= reasonBelow/100:
 		b.Level, b.Detail = BudgetLow, low
 	default:
@@ -159,22 +159,22 @@ func (b *Budget) judge(reasonBelow float64) {
 func (b *Budget) Allows(change, reason string) (ok bool, why string) {
 	change, reason = or(strings.TrimSpace(change), ChangeFeature), strings.TrimSpace(reason)
 	if !validChange(change) {
-		return false, fmt.Sprintf("change 只能是 %s", strings.Join(changeKinds, " / "))
+		return false, fmt.Sprintf(tr("change 只能是 %s"), strings.Join(changeKinds, " / "))
 	}
 	switch b.Verdict {
 	case VerdictPass:
 		return true, ""
 	case VerdictReason:
 		if reason == "" {
-			return false, "错误预算 " + b.Detail + ": promote 到 " + b.Env + " 需要写明理由(reason)"
+			return false, fmt.Sprintf(tr("错误预算 %s: promote 到 %s 需要写明理由(reason)"), b.Detail, b.Env)
 		}
 		return true, ""
 	}
 	if change == ChangeFeature {
-		return false, "错误预算 " + b.Detail + ": 只允许修复 / 可靠性改进(change: fix)或明确的例外(change: exception),都要写理由"
+		return false, fmt.Sprintf(tr("错误预算 %s: 只允许修复 / 可靠性改进(change: fix)或明确的例外(change: exception),都要写理由"), b.Detail)
 	}
 	if reason == "" {
-		return false, "change: " + change + " 需要写明理由(reason)"
+		return false, fmt.Sprintf(tr("change: %s 需要写明理由(reason)"), change)
 	}
 	return true, ""
 }
@@ -327,7 +327,7 @@ func (b *Board) budget(app, env string) *Budget {
 	case b.budgetErr != "":
 		out.Error = b.budgetErr
 	case b.budgets == nil:
-		out.Error = "还没有查询过"
+		out.Error = tr("还没有查询过")
 	case b.budgets[app+"/"+env] != nil:
 		out.SLOs = append([]SLOBudget(nil), b.budgets[app+"/"+env].SLOs...)
 	}
@@ -363,7 +363,7 @@ func applyBudget(g *Gate, bud *Budget) {
 		return
 	}
 	g.Budget = bud
-	g.Checks = append(g.Checks, Check{Name: "错误预算", OK: bud.Verdict == VerdictPass, Detail: bud.Detail})
+	g.Checks = append(g.Checks, Check{Name: tr("错误预算"), OK: bud.Verdict == VerdictPass, Detail: bud.Detail})
 	others := true
 	for _, ch := range g.Checks[:len(g.Checks)-1] {
 		others = others && ch.OK
@@ -385,7 +385,7 @@ func (g *Gate) Allows(change, reason string) (bool, string) {
 		return true, ""
 	}
 	if !g.Ready && !g.Overridable {
-		return false, "门槛没通过: " + g.failing()
+		return false, fmt.Sprintf(tr("门槛没通过: %s"), g.failing())
 	}
 	return g.Budget.Allows(change, reason)
 }
@@ -397,9 +397,9 @@ func (g *Gate) Need() string {
 	}
 	switch g.Budget.Verdict {
 	case VerdictReason:
-		return "需要理由"
+		return tr("需要理由")
 	case VerdictFixOnly:
-		return "只允许修复"
+		return tr("只允许修复")
 	}
 	return ""
 }

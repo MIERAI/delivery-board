@@ -358,18 +358,18 @@ func (c *collector) gate(e *Environment) (*Gate, error) {
 	}
 	newer := g.Candidate != "" && g.Candidate != g.Current
 	g.UpToDate = g.Candidate != "" && !newer
-	g.Checks = append(g.Checks, Check{Name: "有新版本", OK: newer, Detail: map[bool]string{
-		true: fmt.Sprintf("%s → %s", or(g.Current, "?"), g.Candidate), false: "已是 " + pr.From + " 的版本"}[newer]})
+	g.Checks = append(g.Checks, Check{Name: tr("有新版本"), OK: newer, Detail: map[bool]string{
+		true: fmt.Sprintf("%s → %s", or(g.Current, "?"), g.Candidate), false: fmt.Sprintf(tr("已是 %s 的版本"), pr.From)}[newer]})
 	healthy := from.Healthy() && from.Tag == g.Candidate
-	detail := fmt.Sprintf("%s/%s · 运行 %s", from.Sync, from.Health, or(from.Tag, "?"))
+	detail := fmt.Sprintf(tr("%s/%s · 运行 %s"), from.Sync, from.Health, or(from.Tag, "?"))
 	if !from.Observed {
-		detail = "无法观测"
+		detail = tr("无法观测")
 	}
-	g.Checks = append(g.Checks, Check{Name: pr.From + " 健康", OK: healthy, Detail: detail})
+	g.Checks = append(g.Checks, Check{Name: fmt.Sprintf(tr("%s 健康"), pr.From), OK: healthy, Detail: detail})
 	soaked := !g.Since.IsZero() && c.now().Sub(g.Since) >= pr.Soak.Duration
-	g.Checks = append(g.Checks, Check{Name: "在 " + pr.From + " 运行 ≥ " + human(pr.Soak.Duration), OK: soaked,
-		Detail: "已运行 " + human(c.now().Sub(g.Since))})
-	g.Checks = append(g.Checks, Check{Name: "没有进行中的 promote", OK: g.OpenPR == nil, Detail: openPRDetail(g.OpenPR)})
+	g.Checks = append(g.Checks, Check{Name: fmt.Sprintf(tr("在 %s 运行 ≥ %s"), pr.From, human(pr.Soak.Duration)), OK: soaked,
+		Detail: fmt.Sprintf(tr("已运行 %s"), human(c.now().Sub(g.Since)))})
+	g.Checks = append(g.Checks, Check{Name: tr("没有进行中的 promote"), OK: g.OpenPR == nil, Detail: openPRDetail(g.OpenPR)})
 	g.Ready = true
 	for _, ch := range g.Checks {
 		g.Ready = g.Ready && ch.OK
@@ -407,7 +407,7 @@ func openPRDetail(p *ghPull) string {
 	if p == nil {
 		return ""
 	}
-	return fmt.Sprintf("#%d 等合并", p.Number)
+	return fmt.Sprintf(tr("#%d 等合并"), p.Number)
 }
 
 // ── runs ───────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -484,7 +484,7 @@ func (c *collector) supersede(runs []*Run) {
 			r.SupersededBy = short(n.SHA)
 			for j := i; j < len(r.Steps); j++ {
 				if t := &r.Steps[j]; pendingStep(t.Status) {
-					t.Status, t.URL, t.Note = Superseded, "", "已包含在 "+short(n.SHA)
+					t.Status, t.URL, t.Note = Superseded, "", fmt.Sprintf(tr("已包含在 %s"), short(n.SHA))
 				}
 			}
 			break
@@ -555,7 +555,7 @@ func (c *collector) changeSteps(pr *ghPull, ch *Change) (steps []Step, sha strin
 		switch {
 		case sd.Merge:
 			if pr.MergedAt == nil {
-				return append(steps, Step{Stage: sd.Stage, Name: sd.Name, Status: Person, URL: pr.HTMLURL, Note: "等合并"}), ""
+				return append(steps, Step{Stage: sd.Stage, Name: sd.Name, Status: Person, URL: pr.HTMLURL, Note: tr("等合并")}), ""
 			}
 			steps = append(steps, Step{Stage: sd.Stage, Name: sd.Name, Status: Done, End: *pr.MergedAt, URL: pr.HTMLURL})
 			sha = pr.MergeCommitSHA
@@ -573,7 +573,7 @@ func (c *collector) changeSteps(pr *ghPull, ch *Change) (steps []Step, sha strin
 			last := rounds[0]
 			s := runStep(last, sd.Stage, sd.Name)
 			s.Start = rounds[len(rounds)-1].CreatedAt
-			s.Note = fmt.Sprintf("%d 轮", len(rounds))
+			s.Note = fmt.Sprintf(tr("%d 轮"), len(rounds))
 			if s.Status == Failed && open && sd.FailureNeedsPerson {
 				s.Status = Person
 				if sd.PersonNote != "" {
@@ -588,7 +588,7 @@ func (c *collector) changeSteps(pr *ghPull, ch *Change) (steps []Step, sha strin
 				if pr.MergedAt != nil && c.now().Sub(*pr.MergedAt) < 3*time.Minute {
 					st = Waiting // the run is about to start
 				}
-				steps = append(steps, Step{Stage: sd.Stage, Name: sd.Name, Status: st, Note: map[string]string{Skip: "未触发"}[st]})
+				steps = append(steps, Step{Stage: sd.Stage, Name: sd.Name, Status: st, Note: map[string]string{Skip: tr("未触发")}[st]})
 				continue
 			}
 			steps = append(steps, c.jobSteps(r, sd.Stage, sd.Name, sd.Jobs)...)
@@ -606,11 +606,11 @@ func (c *collector) changeSteps(pr *ghPull, ch *Change) (steps []Step, sha strin
 				steps = append(steps, Step{Stage: sd.Stage, Name: sd.Name, Status: Done, End: *f.MergedAt, URL: f.HTMLURL})
 				sha = f.MergeCommitSHA
 			case f != nil && f.State == "open":
-				return append(steps, Step{Stage: sd.Stage, Name: sd.Name, Status: Person, URL: f.HTMLURL, Note: "等合并"}), ""
+				return append(steps, Step{Stage: sd.Stage, Name: sd.Name, Status: Person, URL: f.HTMLURL, Note: tr("等合并")}), ""
 			case f != nil:
-				return append(steps, Step{Stage: sd.Stage, Name: sd.Name, Status: Failed, URL: f.HTMLURL, Note: "已关闭"}), ""
+				return append(steps, Step{Stage: sd.Stage, Name: sd.Name, Status: Failed, URL: f.HTMLURL, Note: tr("已关闭")}), ""
 			case c.anyEnvContains(sha):
-				steps = append(steps, Step{Stage: sd.Stage, Name: sd.Name, Status: Skip, Note: "没有生成 PR"})
+				steps = append(steps, Step{Stage: sd.Stage, Name: sd.Name, Status: Skip, Note: tr("没有生成 PR")})
 			default:
 				return append(steps, Step{Stage: sd.Stage, Name: sd.Name}), ""
 			}
@@ -640,7 +640,7 @@ func (c *collector) delivery(sha string, ps *PipelineState) []Step {
 		case r != nil:
 			steps = append(steps, c.jobSteps(r, rel.Stage, rel.Name, rel.Jobs)...)
 		case c.anyEnvContains(sha):
-			steps = append(steps, Step{Stage: rel.Stage, Name: rel.Name, Status: Skip, Note: "随后续 release"})
+			steps = append(steps, Step{Stage: rel.Stage, Name: rel.Name, Status: Skip, Note: tr("随后续 release")})
 		default:
 			steps = append(steps, Step{Stage: rel.Stage, Name: rel.Name})
 		}
@@ -668,29 +668,29 @@ func (c *collector) delivery(sha string, ps *PipelineState) []Step {
 			case (prev == Done || prev == Skip) && g != nil:
 				s.Status = Person
 				if g.OpenPR != nil {
-					s.URL, s.Note = g.OpenPR.HTMLURL, fmt.Sprintf("#%d 等合并", g.OpenPR.Number)
+					s.URL, s.Note = g.OpenPR.HTMLURL, fmt.Sprintf(tr("#%d 等合并"), g.OpenPR.Number)
 				} else if g.Ready {
-					s.URL, s.Note = g.WorkflowURL, "可以 promote"
+					s.URL, s.Note = g.WorkflowURL, tr("可以 promote")
 				} else if g.Overridable {
-					s.URL, s.Note = g.WorkflowURL, "可以 promote("+g.Need()+")"
+					s.URL, s.Note = g.WorkflowURL, fmt.Sprintf(tr("可以 promote(%s)"), g.Need())
 				} else {
-					s.URL, s.Note = g.WorkflowURL, "等门槛: "+g.failing()
+					s.URL, s.Note = g.WorkflowURL, fmt.Sprintf(tr("等门槛: %s"), g.failing())
 				}
 			}
 			steps = append(steps, or2(s))
 		}
 		st := c.envs[e.Name]
-		s := Step{Stage: e.Stage, Name: e.Name + " 上线", Env: e.Name}
+		s := Step{Stage: e.Stage, Name: fmt.Sprintf(tr("%s 上线"), e.Name), Env: e.Name}
 		switch {
 		case arrived == nil:
 		case !c.contains(sha, c.desired(e.Name)): // arrived, then git went back to an older version
-			s.Status, s.Start, s.End, s.URL, s.Note = Done, arrived.At, arrived.At, arrived.URL, "之后回滚到 "+c.desired(e.Name)
+			s.Status, s.Start, s.End, s.URL, s.Note = Done, arrived.At, arrived.At, arrived.URL, fmt.Sprintf(tr("之后回滚到 %s"), c.desired(e.Name))
 		case !st.Observed: // git has it; whether the cluster runs it cannot be seen from here
-			s.Status, s.Start, s.URL, s.Note = Unknown, arrived.At, arrived.URL, "无法观测 · git 已是 "+c.desired(e.Name)
+			s.Status, s.Start, s.URL, s.Note = Unknown, arrived.At, arrived.URL, fmt.Sprintf(tr("无法观测 · git 已是 %s"), c.desired(e.Name))
 		case c.contains(sha, st.Tag) && !st.Healthy() && c.desired(e.Name) == st.Tag:
 			s.Status, s.Start, s.Note = Running, arrived.At, st.Sync+"/"+st.Health
 		case !c.contains(sha, st.Tag):
-			s.Status, s.Start, s.Note = Running, arrived.At, "同步中 · 运行 "+or(st.Tag, "?") // git has it, the cluster not yet
+			s.Status, s.Start, s.Note = Running, arrived.At, fmt.Sprintf(tr("同步中 · 运行 %s"), or(st.Tag, "?")) // git has it, the cluster not yet
 		default:
 			s.Status, s.Start, s.End, s.URL, s.Note = Done, arrived.At, arrived.At, arrived.URL, arrived.Tag
 		}
@@ -709,7 +709,7 @@ func (g *Gate) failing() string {
 			out = append(out, ch.Name)
 		}
 	}
-	return strings.Join(out, "、")
+	return strings.Join(out, tr("、"))
 }
 
 func or2(s Step) Step {

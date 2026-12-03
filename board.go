@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -43,6 +44,7 @@ type Board struct {
 }
 
 func NewBoard(cfg *Config) *Board {
+	setLanguage(cfg.Language) // one board per process: its words are the configured language
 	b := &Board{cfg: cfg, gh: newGitHub(os.Getenv("GITHUB_TOKEN")), kube: newKube(),
 		promoteToken: os.Getenv("PROMOTE_TOKEN"), now: time.Now,
 		states: map[string]*PipelineState{}, promoted: map[string]time.Time{}, live: map[string]liveResult{}}
@@ -142,22 +144,22 @@ func (b *Board) pipeline(id string) *Pipeline {
 func (b *Board) Promote(pipeline, env, change, reason string) (string, error) {
 	p := b.pipeline(pipeline)
 	if p == nil || p.env(env) == nil || p.env(env).Promotion == nil {
-		return "", fmt.Errorf("没有这个 promote: %s/%s", pipeline, env)
+		return "", fmt.Errorf(tr("没有这个 promote: %s/%s"), pipeline, env)
 	}
 	if b.promoteToken == "" {
-		return "", fmt.Errorf("看板没有配置 PROMOTE_TOKEN: 请在 GitHub 上手动运行 workflow")
+		return "", errors.New(tr("看板没有配置 PROMOTE_TOKEN: 请在 GitHub 上手动运行 workflow"))
 	}
 	key := pipeline + "/" + env
 	b.mu.Lock()
 	if t, ok := b.promoted[key]; ok && b.now().Sub(t) < time.Minute {
 		b.mu.Unlock()
-		return "", fmt.Errorf("一分钟内刚发起过,请稍等")
+		return "", errors.New(tr("一分钟内刚发起过,请稍等"))
 	}
 	b.mu.Unlock()
 	b.refreshBudgets()
 	ps := b.refreshOne(b.gh, p) // fresh: not the data of the last refresh (conditional requests still make it cheap)
 	if ps == nil {
-		return "", fmt.Errorf("刷新失败,没有发起")
+		return "", errors.New(tr("刷新失败,没有发起"))
 	}
 	g := ps.Gate(env)
 	if ok, why := g.Allows(change, reason); !ok {
@@ -282,7 +284,7 @@ func (b *Board) GitHubNote() string {
 	if why == "" {
 		return ""
 	}
-	return fmt.Sprintf("%s: 刷新暂停到 %s (显示的是暂停前的数据)", why, until.In(b.cfg.loc).Format("15:04"))
+	return fmt.Sprintf(tr("%s: 刷新暂停到 %s (显示的是暂停前的数据)"), why, until.In(b.cfg.loc).Format("15:04"))
 }
 func (b *Board) CSSVersion() string { return b.cssVersion }
 func (b *Board) CanPromote() bool   { return b.promoteToken != "" }
